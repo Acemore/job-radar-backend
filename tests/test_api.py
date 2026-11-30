@@ -1,3 +1,7 @@
+from src.repositories.vacancy import VacancyRepository
+from src.schemas.vacancy import VacancyDTO
+
+
 def test_health_endpoint(client):
     response = client.get("/health")
 
@@ -24,3 +28,100 @@ def test_get_vacancies_endpoint(client, seed_vacancies):
     assert vacancies_by_link["https://hh.ru"]["title"] == "FastAPI Engineer"
     assert vacancies_by_link["https://hh.ru"]["company_name"] == "Yandex"
     assert vacancies_by_link["https://hh.ru"]["salary"] == "200000"
+
+
+def test_get_vacancies_analytics_without_rur_salaries(client, seed_vacancies):
+    response = client.get("/api/vacancies/analytics")
+
+    assert response.status_code == 200
+
+    analytics = response.json()
+
+    assert analytics["total_vacancies"] == 2
+    assert analytics["vacancies_with_salary"] == 0
+    assert analytics["min_salary"] is None
+    assert analytics["max_salary"] is None
+    assert analytics["avg_salary"] is None
+
+
+async def test_get_vacancies_analytics_with_valid_rur_salaries(client, db_session):
+    repo = VacancyRepository(db_session)
+
+    vacancies = [
+        VacancyDTO(
+            title="Backend Python Developer",
+            company_name="TechCorp",
+            salary="100 000 руб.",
+            link="https://hh.ru",
+        ),
+        VacancyDTO(
+            title="Senior FastAPI Developer",
+            company_name="FinTech Lab",
+            salary="200 000 ₽",
+            link="https://job.ru",
+        ),
+        VacancyDTO(
+            title="Remote Python Engineer",
+            company_name="GlobalSoft",
+            salary="3 000 USD",
+            link="https://habr.com",
+        ),
+    ]
+
+    await repo.create_many(vacancies)
+    await db_session.commit()
+
+    response = client.get("/api/vacancies/analytics")
+
+    assert response.status_code == 200
+
+    analytics = response.json()
+
+    assert analytics["total_vacancies"] == 3
+    assert analytics["vacancies_with_salary"] == 2
+    assert analytics["min_salary"] == 100000
+    assert analytics["max_salary"] == 200000
+    assert analytics["avg_salary"] == 150000
+
+
+def test_export_vacancies_empty_db_returns_404(client):
+    response = client.get("/api/vacancies/export")
+
+    assert response.status_code == 404
+    assert response.json().get("detail") == "No vacancies available for export"
+
+
+def test_export_vacancies_csv_success(client, seed_vacancies):
+    response = client.get("/api/vacancies/export", params={"format": "csv"})
+
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    assert "vacancies_report.csv" in response.headers["content-disposition"]
+
+    response_text = response.text
+
+    assert "Title,Company_name,Salary,Link" in response_text
+    assert "https://habr.com" in response_text
+    assert "https://hh.ru" in response_text
+
+
+def test_export_vacancies_xlsx_success(client, seed_vacancies):
+    response = client.get("/api/vacancies/export", params={"format": "xlsx"})
+
+    assert response.status_code == 200
+    assert (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        in response.headers["content-type"]
+    )
+    assert "vacancies_report.xlsx" in response.headers["content-disposition"]
+
+    response_content = response.content
+
+    assert len(response_content) > 0
+    assert response_content.startswith(b"PK")
+
+
+def test_export_vacancies_invalid_format_returns_422(client):
+    response = client.get("/api/vacancies/export", params={"format": "pdf"})
+
+    assert response.status_code == 422
