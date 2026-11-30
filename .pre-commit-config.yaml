@@ -13,13 +13,13 @@ repos:
     rev: v1.35.1
     hooks:
       - id: yamllint
-        args: [-d, '{extends: relaxed, rules: {line-length: disable}}']
+        args: [-d, "{extends: relaxed, rules: {line-length: disable}}"]
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.8
     hooks:
       - id: ruff-check
-        args: [ --fix ]
+        args: [--fix]
         exclude: ^alembic/
       - id: ruff-format
         exclude: ^alembic/
@@ -28,6 +28,11 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
+
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.15.1
+    hooks:
+      - id: hadolint-docker
 
   - repo: local
     hooks:
@@ -39,3 +44,9 @@ repos:
         pass_filenames: false
         require_serial: true
         exclude: ^alembic/
+      - id: dotenv-linter
+        name: dotenv-linter
+        entry: uvx dotenv-linter .env.sample
+        language: system
+        files: ^\.env\.sample$
+        pass_filenames: false
