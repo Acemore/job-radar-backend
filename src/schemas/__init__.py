@@ -4,6 +4,7 @@ from src.schemas.github import (
     GithubGraphQLResponseSchema,
     GithubReplySchema,
 )
+from src.schemas.salary_analytics import SalaryAnalyticsResponse
 from src.schemas.vacancy import VacancyDTO, VacancyResponse
 
 __all__ = [
@@ -11,6 +12,7 @@ __all__ = [
     "GithubDiscussionSchema",
     "GithubGraphQLResponseSchema",
     "GithubReplySchema",
+    "SalaryAnalyticsResponse",
     "VacancyDTO",
     "VacancyResponse",
 ]

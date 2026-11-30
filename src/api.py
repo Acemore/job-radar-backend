@@ -1,8 +1,11 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Literal
 from urllib.parse import urlparse
 
-from fastapi import Depends, FastAPI
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.config import settings
@@ -12,7 +15,9 @@ from src.network.client import ResilientNetworkClient
 from src.network.routing import NetworkNodeDTO, RoundRobinNodeProvider
 from src.repositories.vacancy import VacancyRepository
 from src.schedulers.manager import init_scheduler
-from src.schemas import VacancyDTO, VacancyResponse
+from src.schemas import SalaryAnalyticsResponse, VacancyDTO, VacancyResponse
+from src.utils.analytics import calculate_salary_breakdown, parse_salary_to_numeric
+from src.utils.exports import export_vacancies_to_csv, export_vacancies_to_xlsx
 
 configure_logging()
 
@@ -90,6 +95,70 @@ async def get_all_vacancies(
     repository = VacancyRepository(session)
 
     return await repository.get_all()
+
+
+@app.get("/api/vacancies/analytics", response_model=SalaryAnalyticsResponse)
+async def get_vacancies_analytics(
+    session: AsyncSession = Depends(get_session),
+) -> SalaryAnalyticsResponse:
+    repository = VacancyRepository(session)
+    vacancies = await repository.get_all()
+
+    valid_numeric_salaries: list[int] = []
+
+    for vacancy in vacancies:
+        numeric_salary = parse_salary_to_numeric(vacancy.salary)
+
+        if numeric_salary is not None:
+            valid_numeric_salaries.append(numeric_salary)
+
+    salary_breakdown = calculate_salary_breakdown(valid_numeric_salaries)
+
+    return SalaryAnalyticsResponse(
+        total_vacancies=len(vacancies),
+        vacancies_with_salary=len(valid_numeric_salaries),
+        **(salary_breakdown or {}),
+    )
+
+
+@app.get("/api/vacancies/export")
+async def export_vacancies(
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+    format: Literal["csv", "xlsx"] = "csv",
+) -> FileResponse:
+    repository = VacancyRepository(session)
+    vacancies = await repository.get_all()
+
+    if not vacancies:
+        raise HTTPException(status_code=404, detail="No vacancies available for export")
+
+    tmp_file = NamedTemporaryFile(suffix=f".{format}", delete=False)
+    tmp_path = Path(tmp_file.name)
+    tmp_file.close()
+
+    try:
+        if format == "csv":
+            await export_vacancies_to_csv(vacancies, file_path=str(tmp_path))
+
+            media_type = "text/csv"
+        else:
+            await export_vacancies_to_xlsx(vacancies, file_path=str(tmp_path))
+
+            media_type = (
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
+
+    background_tasks.add_task(tmp_path.unlink, missing_ok=True)
+
+    return FileResponse(
+        tmp_path,
+        filename=f"vacancies_report.{format}",
+        media_type=media_type,
+    )
 
 
 if __name__ == "__main__":
