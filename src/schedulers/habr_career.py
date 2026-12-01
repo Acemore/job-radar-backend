@@ -27,5 +27,11 @@ async def run_habr_career_job(
 
     async with session_factory() as session:
         repo = VacancyRepository(session)
-        await repo.create_many(dto_vacancies)
+        created_count = await repo.create_many(dto_vacancies)
         await session.commit()
+
+        logger.info(
+            "habr_career_job_completed",
+            parsed_count=len(dto_vacancies),
+            created_count=created_count,
+        )
