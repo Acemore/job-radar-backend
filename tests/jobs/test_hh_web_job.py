@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from sqlalchemy import select
+from structlog.testing import capture_logs
 
 from src.exceptions.fetcher import FetcherNetworkError
 from src.fetchers.hh_web import HH_VACANCIES_URL
@@ -24,9 +25,20 @@ async def test_run_hh_web_job(db_session, hh_mock_data):
         async def fake_session_factory():
             yield db_session
 
-        await run_hh_web_job(
-            session_factory=fake_session_factory, network_client=client
-        )
+        with capture_logs() as cap_logs:
+            await run_hh_web_job(
+                session_factory=fake_session_factory, network_client=client
+            )
+
+            cap_log = {
+                "event": "hh_web_job_completed",
+                "log_level": "info",
+                "parsed_count": 3,
+                "created_count": 3,
+                "query": "Python",
+            }
+
+            assert cap_log in cap_logs
 
     client.make_request.assert_awaited_once_with(
         HH_VACANCIES_URL,

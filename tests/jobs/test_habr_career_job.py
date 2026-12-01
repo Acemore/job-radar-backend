@@ -3,6 +3,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from sqlalchemy import select
+from structlog.testing import capture_logs
 
 from src.exceptions.fetcher import FetcherNetworkError
 from src.fetchers.habr_career import HABR_CAREER_URL
@@ -24,9 +25,19 @@ async def test_run_habr_career_job(db_session, habr_mock_html):
         async def fake_session_factory():
             yield db_session
 
-        await run_habr_career_job(
-            session_factory=fake_session_factory, network_client=client
-        )
+        with capture_logs() as cap_logs:
+            await run_habr_career_job(
+                session_factory=fake_session_factory, network_client=client
+            )
+
+            cap_log = {
+                "event": "habr_career_job_completed",
+                "log_level": "info",
+                "parsed_count": 1,
+                "created_count": 1,
+            }
+
+            assert cap_log in cap_logs
 
     client.make_request.assert_awaited_once_with(HABR_CAREER_URL)
 
