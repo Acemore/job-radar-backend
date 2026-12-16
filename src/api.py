@@ -1,11 +1,14 @@
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Literal
 from urllib.parse import urlparse
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.config import settings
@@ -80,7 +83,28 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(lifespan=lifespan)
+def verify_docs_credentials(
+    credentials: HTTPBasicCredentials | None = Depends(HTTPBasic(auto_error=False)),
+) -> None:
+    if not settings.DOCS_USERNAME or not settings.DOCS_PASSWORD:
+        return
+    if (
+        credentials is None
+        or not secrets.compare_digest(
+            credentials.username.encode("utf-8"), settings.DOCS_USERNAME.encode("utf-8")
+        )
+        or not secrets.compare_digest(
+            credentials.password.encode("utf-8"), settings.DOCS_PASSWORD.encode("utf-8")
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 @app.get("/health")
@@ -159,6 +183,35 @@ async def export_vacancies(
         filename=f"vacancies_report.{format}",
         media_type=media_type,
     )
+
+
+@app.get(
+    "/openapi.json",
+    dependencies=[Depends(verify_docs_credentials)],
+    include_in_schema=False,
+)
+def get_openapi_json() -> JSONResponse:
+    return JSONResponse(app.openapi())
+
+
+@app.get(
+    "/docs",
+    dependencies=[Depends(verify_docs_credentials)],
+    include_in_schema=False,
+)
+def get_docs() -> HTMLResponse:
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json", title=f"{app.title} - Swagger UI"
+    )
+
+
+@app.get(
+    "/redoc",
+    dependencies=[Depends(verify_docs_credentials)],
+    include_in_schema=False,
+)
+def get_redoc() -> HTMLResponse:
+    return get_redoc_html(openapi_url="/openapi.json", title=f"{app.title} - ReDoc")
 
 
 if __name__ == "__main__":

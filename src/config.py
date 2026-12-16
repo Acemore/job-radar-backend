@@ -11,6 +11,9 @@ class Settings(BaseSettings):
 
     VACANCY_TTL_DAYS: int = 30
 
+    DOCS_USERNAME: str | None = None
+    DOCS_PASSWORD: str | None = None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
