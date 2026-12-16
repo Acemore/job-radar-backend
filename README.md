@@ -1,6 +1,6 @@
 # JobRadar
 
-[![ci](https://github.com/Acemore/job-radar-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/Acemore/job-radar-backend/actions/workflows/ci.yml)
+[![ci-cd](https://github.com/Acemore/job-radar-backend/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Acemore/job-radar-backend/actions/workflows/ci-cd.yml)
 
 An asynchronous ETL system engineered for streaming processing, unification, and analytics of vacancy data collected from external platforms.
 
