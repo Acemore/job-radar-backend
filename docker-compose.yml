@@ -31,7 +31,7 @@ services:
     env_file:
       - .env
     ports:
-      - 8000:8000
+      - 127.0.0.1:8000:8000
     volumes:
       - .:/app
     environment:
@@ -45,5 +45,27 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  caddy:
+    image: caddy:2-alpine
+    container_name: job_radar_caddy
+    restart: always
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_config:/config
+      - caddy_data:/data
+    environment:
+      - CADDY_DOMAIN=${CADDY_DOMAIN}
+    depends_on: [api]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
+  caddy_config:
+  caddy_data:
   postgres_data:
