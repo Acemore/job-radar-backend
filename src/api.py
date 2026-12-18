@@ -16,6 +16,7 @@ from src.database import get_session, get_sqlalchemy_dsn
 from src.logger import configure_logging
 from src.network.client import ResilientNetworkClient
 from src.network.routing import NetworkNodeDTO, RoundRobinNodeProvider
+from src.rate_limit import RateLimitMiddleware
 from src.repositories.vacancy import VacancyRepository
 from src.schedulers.manager import init_scheduler
 from src.schemas import SalaryAnalyticsResponse, VacancyDTO, VacancyResponse
@@ -105,6 +106,7 @@ def verify_docs_credentials(
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(RateLimitMiddleware, limit=60, window_seconds=60)
 
 
 @app.get("/health")
