@@ -1,3 +1,8 @@
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import pytest
+
 from src.repositories.vacancy import VacancyRepository
 from src.schemas.vacancy import VacancyDTO
 
@@ -125,3 +130,45 @@ def test_export_vacancies_invalid_format_returns_422(client):
     response = client.get("/api/vacancies/export", params={"format": "pdf"})
 
     assert response.status_code == 422
+
+
+def test_export_vacancies_deletes_temp_files_success(
+    client, seed_vacancies, monkeypatch
+):
+    created_paths = []
+    real_ntf = NamedTemporaryFile
+
+    def spy_ntf(*args, **kwargs):
+        tmp_file = real_ntf(*args, **kwargs)
+        created_paths.append(Path(tmp_file.name))
+        return tmp_file
+
+    monkeypatch.setattr("src.api.NamedTemporaryFile", spy_ntf)
+
+    client.get("/api/vacancies/export", headers={"X-Forwarded-For": "203.0.113.10"})
+
+    assert len(created_paths) == 1
+    assert not created_paths[0].exists()
+
+
+def test_export_vacancies_deletes_temp_files_fail(client, seed_vacancies, monkeypatch):
+    created_paths = []
+    real_ntf = NamedTemporaryFile
+
+    def spy_ntf(*args, **kwargs):
+        tmp_file = real_ntf(*args, **kwargs)
+        created_paths.append(Path(tmp_file.name))
+        return tmp_file
+
+    monkeypatch.setattr("src.api.NamedTemporaryFile", spy_ntf)
+
+    async def fake_export(*args, **kwargs):
+        raise RuntimeError("export failed")
+
+    monkeypatch.setattr("src.api.export_vacancies_to_csv", fake_export)
+
+    with pytest.raises(RuntimeError, match="export failed"):
+        client.get("/api/vacancies/export", headers={"X-Forwarded-For": "203.0.113.11"})
+
+    assert len(created_paths) == 1
+    assert not created_paths[0].exists()
