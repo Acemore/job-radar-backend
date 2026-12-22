@@ -1,4 +1,6 @@
-.PHONY: db-reset db-migrate upgrade typecheck clean
+.PHONY: db-reset db-migrate upgrade typecheck clean ansible-lint
+
+SHELL := /bin/bash
 
 MSG ?= auto_migration
 
@@ -26,3 +28,8 @@ clean: ## Clear python, pytest, ruff, mypy cache
 	-find . -type d -name "__pycache__" -not -path "./.venv/*" -prune -exec rm -rf {} +
 	uv run dmypy stop || true
 	rm -rf .pytest_cache .ruff_cache .mypy_cache .dmypy.json
+
+ansible-lint: ## Lint Ansible playbooks and install required collections
+	@set -o pipefail; \
+	ANSIBLE_CONFIG=deploy/ansible/ansible.cfg uvx --from ansible-core ansible-galaxy collection install -r deploy/ansible/requirements.yml 2>&1 | grep -vE "CryptographyDeprecationWarning|hazmat\.primitives\.asymmetric\.dsa"; \
+	ANSIBLE_CONFIG=deploy/ansible/ansible.cfg uvx ansible-lint deploy/ansible/playbook.yml 2>&1 | grep -vE "CryptographyDeprecationWarning|hazmat\.primitives\.asymmetric\.dsa"

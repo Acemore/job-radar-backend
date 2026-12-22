@@ -50,3 +50,9 @@ repos:
         language: system
         files: ^\.env\.sample$
         pass_filenames: false
+      - id: ansible-lint
+        name: ansible-lint
+        entry: make ansible-lint
+        language: system
+        files: ^deploy/ansible/.*\.ya?ml$
+        pass_filenames: false
