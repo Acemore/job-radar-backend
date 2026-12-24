@@ -1,18 +1,54 @@
+from collections.abc import AsyncGenerator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from unittest.mock import AsyncMock
 
 import pytest
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from structlog.testing import capture_logs
 
+from src.api import app
+from src.database import get_session
 from src.repositories.vacancy import VacancyRepository
 from src.schemas.vacancy import VacancyDTO
 
 
-def test_health_endpoint(client):
+def test_health_endpoint_success(client):
     response = client.get("/health")
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/json"
-    assert response.json() == {"status": "OK"}
+    assert response.json() == {"status": "OK", "database": "connected"}
+
+
+def test_health_endpoint_db_unavailable(client):
+    async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+        mock_session = AsyncMock()
+        mock_session.execute.side_effect = SQLAlchemyError("DB connection failed")
+
+        yield mock_session
+
+    app.dependency_overrides[get_session] = override_get_session
+
+    try:
+        with capture_logs() as cap_logs:
+            response = client.get("/health")
+
+            assert any(
+                cap_log.get("event") == "health_check_db_failed"
+                and cap_log.get("log_level") == "error"
+                for cap_log in cap_logs
+            )
+
+        assert response.status_code == 503
+        assert response.headers["content-type"] == "application/json"
+        assert response.json() == {
+            "status": "Service Unavailable",
+            "database": "disconnected",
+        }
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_get_vacancies_endpoint(client, seed_vacancies):
