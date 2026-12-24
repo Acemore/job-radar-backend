@@ -5,10 +5,12 @@ from tempfile import NamedTemporaryFile
 from typing import Literal
 from urllib.parse import urlparse
 
+import structlog
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from src.config import settings
@@ -24,6 +26,7 @@ from src.utils.analytics import calculate_salary_breakdown, parse_salary_to_nume
 from src.utils.exports import export_vacancies_to_csv, export_vacancies_to_xlsx
 
 configure_logging()
+logger = structlog.get_logger()
 
 
 @asynccontextmanager
@@ -110,8 +113,23 @@ app.add_middleware(RateLimitMiddleware, limit=60, window_seconds=60)
 
 
 @app.get("/health")
-async def health_check() -> dict:
-    return {"status": "OK"}
+async def health_check(
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    try:
+        await session.execute(text("SELECT 1"))
+
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={"status": "OK", "database": "connected"},
+        )
+    except Exception as exc:
+        logger.error("health_check_db_failed", error=str(exc), exc_info=True)
+
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "Service Unavailable", "database": "disconnected"},
+        )
 
 
 @app.get("/api/vacancies", response_model=list[VacancyResponse])
