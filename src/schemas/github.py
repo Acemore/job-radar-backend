@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import BaseModel, model_validator
 
 
@@ -12,9 +14,13 @@ class GithubCommentSchema(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def unwrap_nodes(cls, data: dict) -> dict:
-        if isinstance(data, dict) and "replies" in data:
-            if isinstance(data["replies"], dict) and "nodes" in data["replies"]:
-                data["replies"] = data["replies"]["nodes"]
+        if (
+            isinstance(data, dict)
+            and "replies" in data
+            and isinstance(data["replies"], dict)
+            and "nodes" in data["replies"]
+        ):
+            data["replies"] = data["replies"]["nodes"]
         return data
 
 
@@ -26,9 +32,13 @@ class GithubDiscussionSchema(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def unwrap_nodes(cls, data: dict) -> dict:
-        if isinstance(data, dict) and "comments" in data:
-            if isinstance(data["comments"], dict) and "nodes" in data["comments"]:
-                data["comments"] = data["comments"]["nodes"]
+        if (
+            isinstance(data, dict)
+            and "comments" in data
+            and isinstance(data["comments"], dict)
+            and "nodes" in data["comments"]
+        ):
+            data["comments"] = data["comments"]["nodes"]
         return data
 
 
@@ -50,16 +60,15 @@ class GithubGraphQLResponseSchema(BaseModel):
 
 if __name__ == "__main__":
     import json
-    import os
 
     file_path = "output.txt"
 
-    if not os.path.exists(file_path):
+    if not Path(file_path).exists():
         print(f"🔴 Validation file not found at: {file_path}")
     else:
         try:
             print(f"🚀 Loading raw GraphQL response from '{file_path}'...")
-            with open(file_path, "r", encoding="utf-8") as f:
+            with Path(file_path).open(encoding="utf-8") as f:
                 raw_data = json.loads(f.read())
 
             print("⚙️ Initializing Pydantic validation container...")

@@ -16,7 +16,7 @@ async def run_hh_web_job(
     try:
         html_text = await fetch_hh_vacancies(network_client, "Python")
     except FetcherError as e:
-        logger.error("hh_web_job_failed", error=str(e), exc_info=True)
+        logger.exception("hh_web_job_failed", error=str(e))
         return
 
     dto_vacancies = parse_hh_vacancies(html_text)

@@ -16,7 +16,7 @@ async def run_habr_career_job(
     try:
         html_text = await fetch_habr_career(network_client)
     except FetcherError as e:
-        logger.error("habr_career_job_failed", error=str(e), exc_info=True)
+        logger.exception("habr_career_job_failed", error=str(e))
         return
 
     dto_vacancies = parse_habr_vacancies(html_text)

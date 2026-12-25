@@ -23,7 +23,7 @@ def test_health_endpoint_success(client):
 
 
 def test_health_endpoint_db_unavailable(client):
-    async def override_get_session() -> AsyncGenerator[AsyncSession, None]:
+    async def override_get_session() -> AsyncGenerator[AsyncSession]:
         mock_session = AsyncMock()
         mock_session.execute.side_effect = SQLAlchemyError("DB connection failed")
 

@@ -10,7 +10,7 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_session(request: Request) -> AsyncGenerator[AsyncSession, None]:
+async def get_session(request: Request) -> AsyncGenerator[AsyncSession]:
     session = request.app.state.session_factory()
 
     try:

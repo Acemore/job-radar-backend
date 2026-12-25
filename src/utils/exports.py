@@ -1,5 +1,6 @@
 import asyncio
 import csv
+from pathlib import Path
 
 import structlog
 from openpyxl import Workbook
@@ -19,7 +20,7 @@ async def export_vacancies_to_csv(
         return
 
     def _write_csv():
-        with open(file_path, "w", encoding="utf-8", newline="") as file_object:
+        with Path(file_path).open("w", encoding="utf-8", newline="") as file_object:
             writer = csv.writer(file_object)
 
             writer.writerow(EXPORT_HEADERS)
@@ -39,7 +40,7 @@ async def export_vacancies_to_csv(
             hint="Check folder permissions or disk space",
         )
     except Exception as e:
-        logger.error("csv_export_unexpected_error", error=str(e), exc_info=True)
+        logger.exception("csv_export_unexpected_error", error=str(e))
 
 
 async def export_vacancies_to_xlsx(
@@ -74,4 +75,4 @@ async def export_vacancies_to_xlsx(
             hint="Check folder permissions or disk space",
         )
     except Exception as e:
-        logger.error("xlsx_export_unexpected_error", error=str(e), exc_info=True)
+        logger.exception("xlsx_export_unexpected_error", error=str(e))
