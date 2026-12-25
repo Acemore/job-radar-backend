@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -32,14 +32,10 @@ class VacancyRepository:
         result = await self.session.execute(select(VacancyModel))
         db_vacancies = result.scalars().all()
 
-        dto_vacancies = [
-            VacancyDTO.model_validate(db_vacancy) for db_vacancy in db_vacancies
-        ]
-
-        return dto_vacancies
+        return [VacancyDTO.model_validate(db_vacancy) for db_vacancy in db_vacancies]
 
     async def delete_older_than(self, ttl_days: int) -> int:
-        cutoff_date = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(
+        cutoff_date = datetime.now(UTC).replace(tzinfo=None) - timedelta(
             days=ttl_days,
         )
 

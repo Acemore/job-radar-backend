@@ -18,14 +18,14 @@ def pytest_configure(config):
     configure_logging(to_console=True)
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def client(db_engine):
     app.state.disable_scheduler_start = True
     with TestClient(app) as c:
         yield c
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 async def test_db():
     dsn = settings.DATABASE_URL
     if not dsn:
@@ -57,7 +57,7 @@ async def test_db():
     await conn.close()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 async def db_engine(test_db):
     url = get_sqlalchemy_dsn(settings.DATABASE_URL)
 
@@ -71,7 +71,7 @@ async def db_engine(test_db):
     await engine.dispose()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 async def db_session(db_engine):
     async_session = async_sessionmaker(
         db_engine,
@@ -84,7 +84,7 @@ async def db_session(db_engine):
         await session.rollback()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 async def seed_vacancies(db_session):
     first_vacancy = VacancyModel(
         title="Python Developer",
@@ -109,19 +109,13 @@ async def seed_vacancies(db_session):
     await db_session.commit()
 
 
-@pytest.fixture(scope="function")
+@pytest.fixture
 def github_mock_data():
     tests_dir_path = Path(__file__).parent
 
-    with open(
-        f"{tests_dir_path}/fixtures/github_mock.json",
-        "r",
-        encoding="utf-8",
-    ) as f:
+    with (tests_dir_path / "fixtures" / "github_mock.json").open(encoding="utf-8") as f:
         raw_data = f.read()
-    data = json.loads(raw_data)
-
-    yield data
+    return json.loads(raw_data)
 
 
 @pytest.fixture(scope="session")

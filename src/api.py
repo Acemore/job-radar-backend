@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -29,22 +30,9 @@ configure_logging()
 logger = structlog.get_logger()
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    database_url = get_sqlalchemy_dsn(settings.DATABASE_URL)
-
-    engine = create_async_engine(database_url)
-    app.state.engine = engine
-
-    session_factory = async_sessionmaker(
-        engine,
-        expire_on_commit=False,
-        class_=AsyncSession,
-    )
-    app.state.session_factory = session_factory
-
+def _load_nodes_from_file(nodes_file: str) -> list[NetworkNodeDTO]:
     project_root = Path(__file__).resolve().parent.parent
-    nodes_path = project_root / settings.NETWORK_NODES_FILE
+    nodes_path = project_root / nodes_file
 
     nodes = []
 
@@ -68,6 +56,25 @@ async def lifespan(app: FastAPI):
             )
 
             nodes.append(node)
+
+    return nodes
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    database_url = get_sqlalchemy_dsn(settings.DATABASE_URL)
+
+    engine = create_async_engine(database_url)
+    app.state.engine = engine
+
+    session_factory = async_sessionmaker(
+        engine,
+        expire_on_commit=False,
+        class_=AsyncSession,
+    )
+    app.state.session_factory = session_factory
+
+    nodes = await asyncio.to_thread(_load_nodes_from_file, settings.NETWORK_NODES_FILE)
 
     node_provider = RoundRobinNodeProvider(nodes=nodes) if nodes else None
     network_client = ResilientNetworkClient(node_provider=node_provider)
@@ -124,7 +131,7 @@ async def health_check(
             content={"status": "OK", "database": "connected"},
         )
     except Exception as exc:
-        logger.error("health_check_db_failed", error=str(exc), exc_info=True)
+        logger.exception("health_check_db_failed", error=str(exc))
 
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -169,7 +176,7 @@ async def get_vacancies_analytics(
 async def export_vacancies(
     background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_session),
-    format: Literal["csv", "xlsx"] = "csv",
+    format: Literal["csv", "xlsx"] = "csv",  # noqa: A002
 ) -> FileResponse:
     repository = VacancyRepository(session)
     vacancies = await repository.get_all()
@@ -177,9 +184,8 @@ async def export_vacancies(
     if not vacancies:
         raise HTTPException(status_code=404, detail="No vacancies available for export")
 
-    tmp_file = NamedTemporaryFile(suffix=f".{format}", delete=False)
-    tmp_path = Path(tmp_file.name)
-    tmp_file.close()
+    with NamedTemporaryFile(suffix=f".{format}", delete=False) as tmp_file:
+        tmp_path = Path(tmp_file.name)
 
     try:
         if format == "csv":
@@ -193,7 +199,7 @@ async def export_vacancies(
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             )
     except Exception:
-        tmp_path.unlink(missing_ok=True)
+        await asyncio.to_thread(tmp_path.unlink, missing_ok=True)
         raise
 
     background_tasks.add_task(tmp_path.unlink, missing_ok=True)

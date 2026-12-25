@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
@@ -13,7 +13,7 @@ async def test_run_retention_job(db_session):
         company_name="TechFlow",
         salary="250 000 - 320 000 ₽",
         link="https://habr.com",
-        created_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        created_at=datetime.now(UTC).replace(tzinfo=None),
     )
 
     old_vacancy = VacancyModel(
@@ -21,7 +21,7 @@ async def test_run_retention_job(db_session):
         company_name="OldCorp",
         salary="120 000 ₽",
         link="https://hh.ru",
-        created_at=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=35),
+        created_at=datetime.now(UTC).replace(tzinfo=None) - timedelta(days=35),
     )
 
     db_session.add_all([fresh_vacancy, old_vacancy])

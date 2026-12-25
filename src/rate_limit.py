@@ -38,8 +38,7 @@ class SlidingWindow:
             queue.popleft()
 
         if len(queue) >= limit:
-            retry_after = max(1, math.ceil(window_seconds - (now - queue[0])))
-            return retry_after
+            return max(1, math.ceil(window_seconds - (now - queue[0])))
 
         queue.append(now)
         self._buckets[key] = queue

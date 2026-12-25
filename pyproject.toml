@@ -31,7 +31,18 @@ Repository = "https://github.com/Acemore/job-radar-backend"
 extend-exclude = ["alembic"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+select = ["A", "ARG", "ASYNC", "B", "C4", "E", "ERA", "F", "G", "I", "LOG", "N", "PERF", "PT", "PTH", "RET", "RUF", "S", "SIM", "T20", "UP", "W"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.security.HTTPBasic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ARG", "S101", "S105", "S106", "S107"]
+"scripts/**" = ["T20"]
+"src/gh_manager.py" = ["T20"]
+"src/sanitizer.py" = ["T20"]
+"src/schemas/github.py" = ["T20"]
 
 [tool.mypy]
 exclude = [".pre-commit", ".venv", "alembic"]
