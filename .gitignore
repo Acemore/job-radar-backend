@@ -1,14 +1,30 @@
+# Python & virtual environments
+**/__pycache__/
+*.py[cod]
 .venv/
-__pycache__/
-*.pyc
-.env
-context_snapshot.md
-output.txt
-docker-compose.dev.yml
-nodes.txt
+
+# IDEs & editors
+.idea/
 .vscode/
+
+# Secrets & local runtime data
+*.csv
+*.xlsx
+.env
+.env.*
+!.env.sample
+context_snapshot.md
+nodes.txt
+output.txt
+
+# Linters, typecheckers & tests
+.coverage
 .dmypy.json
+.mypy_cache/
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
+htmlcov/
+
+# Local deployment & infrastructure overrides
 deploy/ansible/inventory.ini
+docker-compose.dev.yml
