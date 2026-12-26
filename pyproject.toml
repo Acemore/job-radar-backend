@@ -3,7 +3,7 @@ name = "job-radar-backend"
 version = "0.1.0"
 description = "Automated ETL platform matching candidate skills with the job market"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 authors = [
     { name = "Acemore", email = "91070379+Acemore@users.noreply.github.com" }
 ]
