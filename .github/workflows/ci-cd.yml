@@ -45,6 +45,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-mypy-
 
+      - name: Cache Ansible Galaxy collections
+        uses: actions/cache@v6
+        with:
+          path: ~/.ansible/collections
+          key: ${{ runner.os }}-ansible-collections-${{ hashFiles('deploy/ansible/requirements.yml') }}
+          restore-keys: |
+            ${{ runner.os }}-ansible-collections-
+
       - name: Run pre-commit hooks
         run: uv run pre-commit run --all-files
 

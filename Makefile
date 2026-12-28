@@ -30,6 +30,10 @@ clean: ## Clear python, pytest, ruff, mypy cache
 	rm -rf .pytest_cache .ruff_cache .mypy_cache .dmypy.json
 
 ansible-lint: ## Lint Ansible playbooks and install required collections
-	@set -o pipefail; \
-	ANSIBLE_CONFIG=deploy/ansible/ansible.cfg uvx --from ansible-core ansible-galaxy collection install -r deploy/ansible/requirements.yml 2>&1 | grep -vE "CryptographyDeprecationWarning|hazmat\.primitives\.asymmetric\.dsa"; \
+	@set -e -o pipefail; \
+	if [ ! -d "$$HOME/.ansible/collections/ansible_collections/community/general" ] || [ ! -d "$$HOME/.ansible/collections/ansible_collections/community/docker" ]; then \
+		for i in 1 2 3; do \
+			ANSIBLE_CONFIG=deploy/ansible/ansible.cfg uvx --from ansible-core ansible-galaxy collection install -r deploy/ansible/requirements.yml --no-deps 2>&1 | grep -vE "CryptographyDeprecationWarning|hazmat\.primitives\.asymmetric\.dsa" && break || { [ $$i -eq 3 ] && exit 1 || sleep 5; }; \
+		done; \
+	fi; \
 	ANSIBLE_CONFIG=deploy/ansible/ansible.cfg uvx ansible-lint deploy/ansible/playbook.yml 2>&1 | grep -vE "CryptographyDeprecationWarning|hazmat\.primitives\.asymmetric\.dsa"
