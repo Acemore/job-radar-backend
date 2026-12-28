@@ -1,4 +1,8 @@
 ---
 collections:
-  - name: community.general
-  - name: community.docker
+  - name: https://github.com/ansible-collections/community.general
+    type: git
+    version: 14.1.0
+  - name: https://github.com/ansible-collections/community.docker
+    type: git
+    version: 5.4.2

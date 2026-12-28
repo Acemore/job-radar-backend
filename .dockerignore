@@ -23,6 +23,7 @@ nodes.txt
 output.txt
 
 # Linters, typecheckers & tests
+.ansible/
 .coverage
 .dmypy.json
 .mypy_cache/
