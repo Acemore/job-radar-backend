@@ -24,6 +24,7 @@ output.txt
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+coverage.xml
 htmlcov/
 
 # Local deployment & infrastructure overrides

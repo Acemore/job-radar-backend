@@ -30,6 +30,7 @@ output.txt
 .pre-commit-config.yaml
 .pytest_cache/
 .ruff_cache/
+coverage.xml
 htmlcov/
 pytest.ini
 tests/
