@@ -9,6 +9,9 @@ on:
 
 jobs:
   ci:
+    permissions:
+      contents: read
+      id-token: write
     services:
       postgres:
         image: postgres:16
@@ -65,7 +68,27 @@ jobs:
       - name: Run test suite with isolated database
         env:
           DATABASE_URL: postgresql://postgres:secret_password@localhost:5432/job_radar
-        run: uv run pytest
+        run: uv run --locked pytest --cov-report=xml:coverage.xml
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: |
+            ${{ runner.os }}-sonar
+
+      - name: Authenticate with SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        id: sonar-auth
+
+      - name: SonarQube Cloud Scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
+            -Dsonar.python.coverage.reportPaths=coverage.xml
 
       - name: Build Docker image for deployment validation
         run: docker build -t job-radar-backend .

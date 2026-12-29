@@ -1,6 +1,8 @@
 # JobRadar
 
 [![ci-cd](https://github.com/Acemore/job-radar-backend/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Acemore/job-radar-backend/actions/workflows/ci-cd.yml)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Acemore_job-radar-backend&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Acemore_job-radar-backend)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Acemore_job-radar-backend&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Acemore_job-radar-backend)
 
 An asynchronous ETL system engineered for streaming processing, unification, and analytics of vacancy data collected from external platforms.
 
