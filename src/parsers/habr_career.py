@@ -5,6 +5,7 @@ from src.parsers.constants import (
     DEFAULT_LINK,
     DEFAULT_SALARY,
     DEFAULT_VACANCY_TITLE,
+    ESTIMATED_SALARY_HINT_PREFIX,
 )
 from src.schemas import VacancyDTO
 
@@ -28,14 +29,18 @@ def parse_habr_vacancies(html_content: str) -> list[VacancyDTO]:
         )
 
         salary_node = (
-            raw_vacancy.css_first(".vacancy-card__salary")
+            raw_vacancy.css_first(".vacancy-card__salary .basic-salary")
+            or raw_vacancy.css_first(".vacancy-card__salary")
             or raw_vacancy.css_first(".vacancy-card__title-line .salary")
             or raw_vacancy.css_first(".vacancy-card__header .salary")
             or raw_vacancy.css_first(".salary")
         )
         if salary_node:
-            raw_salary = salary_node.text(strip=True)
-            salary = " ".join(raw_salary.split())
+            raw_salary = salary_node.text(strip=True).split(
+                ESTIMATED_SALARY_HINT_PREFIX, maxsplit=1
+            )[0]
+
+            salary = " ".join(raw_salary.split()) or DEFAULT_SALARY
         else:
             salary = DEFAULT_SALARY
 
