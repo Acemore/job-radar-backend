@@ -52,3 +52,31 @@ def test_parse_multiple_vacancies(mock_vacancy_full, mock_vacancy_alternative):
 
     assert vacancies[1].title == "Frontend Engineer (React)"
     assert vacancies[1].company_name == "ООО Рога и Копыта"
+
+
+def test_parse_vacancy_with_salary_hint(mock_vacancy_with_salary_hint):
+    vacancies = parse_habr_vacancies(mock_vacancy_with_salary_hint)
+
+    assert len(vacancies) == 1
+
+    vacancy = vacancies[0]
+
+    assert vacancy.title == "Backend Engineer (Python)"
+    assert vacancy.company_name == "ЕВРАЗ"
+    assert vacancy.salary == "Зарплата не указана"
+    assert vacancy.link == "https://career.habr.com/vacancies/1000170531"
+
+
+def test_parse_vacancy_with_basic_salary_and_hint(
+    mock_vacancy_with_basic_salary_and_hint,
+):
+    vacancies = parse_habr_vacancies(mock_vacancy_with_basic_salary_and_hint)
+
+    assert len(vacancies) == 1
+
+    vacancy = vacancies[0]
+
+    assert vacancy.title == "Data Engineer (ETL)"
+    assert vacancy.company_name == "Selectel"
+    assert vacancy.salary == "от 200 000 ₽"
+    assert vacancy.link == "https://career.habr.com/vacancies/1000170888"
